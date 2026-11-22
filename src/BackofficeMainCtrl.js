@@ -4,7 +4,7 @@
         .module('BackofficeApp')
         .controller('BackofficeMainCtrl', [
             '$scope', '$rootScope', '$state', '$mdSidenav', '$mdMedia', 'gettextCatalog', 'UserService',
-            'UserProfileService', BackofficeMainCtrl
+            'UserProfileService', 'localStorageService', '$transitions', BackofficeMainCtrl
         ])
         .directive('focusMe', function($timeout) {
           return {
@@ -23,7 +23,7 @@
      * Main Controller for the Backoffice module
      */
     function BackofficeMainCtrl($scope, $rootScope, $state, $mdSidenav, $mdMedia, gettextCatalog, UserService,
-                                UserProfileService) {
+                                UserProfileService, localStorageService, $transitions) {
         if (!UserService.isAuthenticated() && !UserService.reauthenticate()) {
             setTimeout(function() {
                 $state.transitionTo('login');
@@ -89,6 +89,37 @@
             }
             $mdSidenav('left').open();
         };
+
+        // Foldable menu groups: the folded ones are remembered in the browser
+        var menuGroupStates = {
+            campaigns: ['main.admin.campaigns', 'main.admin.campaign', 'main.admin.submissions'],
+            kb: ['main.kb_mgmt']
+        };
+        var foldedMenuGroups = localStorageService.get('folded_menu_groups') || {};
+
+        $scope.isMenuGroupCurrent = function (group) {
+            return menuGroupStates[group].some(function (state) {
+                return $state.includes(state);
+            });
+        };
+        $scope.isMenuGroupOpen = function (group) {
+            return !foldedMenuGroups[group];
+        };
+        $scope.toggleMenuGroup = function (group) {
+            foldedMenuGroups[group] = !foldedMenuGroups[group];
+            localStorageService.set('folded_menu_groups', foldedMenuGroups);
+        };
+
+        // Opening a page unfolds its group, so the page stays visible in the menu
+        function unfoldCurrentMenuGroup() {
+            Object.keys(menuGroupStates).forEach(function (group) {
+                if (foldedMenuGroups[group] && $scope.isMenuGroupCurrent(group)) {
+                    $scope.toggleMenuGroup(group);
+                }
+            });
+        }
+        unfoldCurrentMenuGroup();
+        $scope.$on('$destroy', $transitions.onSuccess({}, unfoldCurrentMenuGroup));
     }
 
 })();

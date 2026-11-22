@@ -97,10 +97,14 @@ angular
             }).state('main.admin.campaign', {
                 url: "/campaigns/:campaignId",
                 views: {
-                    "main@main": {templateUrl: "views/campaign.detail.admin.html"}
+                    // Controller on the view scope: the breadcrumb reads the campaign label there
+                    "main@main": {
+                        templateUrl: "views/campaign.detail.admin.html",
+                        controller: 'BackofficeAdminCampaignDetailCtrl'
+                    }
                 },
                 ncyBreadcrumb: {
-                    label: '{{"Campaign"|translate}}',
+                    label: '{{campaign.label || ("Campaign"|translate)}}',
                     parent: 'main.admin.campaigns'
                 }
             }).state('main.admin.submissions', {

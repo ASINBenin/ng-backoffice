@@ -14,81 +14,26 @@
     </div>
     <md-list>
 
-        <md-list-item ui-sref="main.kb_mgmt" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
+        <md-list-item ui-sref="main.admin.statistics" ui-sref-active="active" ng-show="isAllowed('superadmin')">
             <p class="sidenav-item">
-                <md-icon>local_library</md-icon>
-                {{ 'KB management' | translate }}
+                <md-icon>insert_chart</md-icon>
+                {{ 'Statistics' | translate }}
             </p>
         </md-list-item>
 
-        <md-list-item ui-sref="main.kb_mgmt.info_risk" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>find_in_page</md-icon>
-                {{ 'Information risks' | translate }}
-            </p>
-        </md-list-item>
+        <md-divider ng-show="isAllowed('campadmin') && isAllowed('superadmin')"></md-divider>
 
-        <md-list-item ui-sref="main.kb_mgmt.op_risk" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>warning</md-icon>
-                {{ 'Operational risks' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.models" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>archive</md-icon>
-                {{ 'Models' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.risk_sources" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>flare</md-icon>
-                {{ 'Risk Sources' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.reassessment_triggers" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>playlist_add_check</md-icon>
-                {{ 'Reassessment trigger criteria' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.deliveries_models" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>insert_drive_file</md-icon>
-                {{ 'Deliverable templates' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.analysis_guides" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>dashboard</md-icon>
-                {{ 'Helpful informations' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-list-item ui-sref="main.kb_mgmt.questions" ui-sref-active="active" ng-show="isAllowed('dbadmin')">
-            <p class="sidenav-sub-item">
-                <md-icon>question_answer</md-icon>
-                {{ 'Questions of trends assessment' | translate }}
-            </p>
-        </md-list-item>
-
-        <md-divider ng-show="isAllowed('dbadmin') && isAllowed('campadmin')"></md-divider>
-
-        <!-- The campaign screens have no common parent state: the title is lit by the list of its pages -->
-        <md-list-item ui-sref="main.admin.campaigns" ng-show="isAllowed('campadmin')"
-                      ui-sref-active="{'active': ['main.admin.campaigns', 'main.admin.campaign', 'main.admin.submissions']}">
+        <!-- Group title: folds or unfolds its pages, and opening one of its pages unfolds it -->
+        <md-list-item ng-click="toggleMenuGroup('campaigns')" ng-show="isAllowed('campadmin')"
+                      ng-class="{'active': isMenuGroupCurrent('campaigns')}">
             <p class="sidenav-item">
                 <md-icon>flag</md-icon>
                 {{ 'Campaigns management' | translate }}
             </p>
+            <md-icon class="sidenav-group-arrow">{{ isMenuGroupOpen('campaigns') ? 'expand_more' : 'chevron_right' }}</md-icon>
         </md-list-item>
 
-        <md-list-item ui-sref="main.admin.campaigns" ng-show="isAllowed('campadmin')"
+        <md-list-item ui-sref="main.admin.campaigns" ng-show="isAllowed('campadmin') && isMenuGroupOpen('campaigns')"
                       ui-sref-active="{'active': ['main.admin.campaigns', 'main.admin.campaign']}">
             <p class="sidenav-sub-item">
                 <md-icon>list</md-icon>
@@ -96,19 +41,77 @@
             </p>
         </md-list-item>
 
-        <md-list-item ui-sref="main.admin.submissions" ui-sref-active="active" ng-show="isAllowed('campadmin')">
+        <md-list-item ui-sref="main.admin.submissions" ui-sref-active="active" ng-show="isAllowed('campadmin') && isMenuGroupOpen('campaigns')">
             <p class="sidenav-sub-item">
                 <md-icon>description</md-icon>
                 {{ 'Reports outside any campaign' | translate }}
             </p>
         </md-list-item>
 
-        <md-divider ng-show="isAllowed('superadmin')"></md-divider>
+        <md-divider ng-show="isAllowed('dbadmin') && (isAllowed('campadmin') || isAllowed('superadmin'))"></md-divider>
 
-        <md-list-item ui-sref="main.admin.statistics" ui-sref-active="active" ng-show="isAllowed('superadmin')">
+        <md-list-item ng-click="toggleMenuGroup('kb')" ng-show="isAllowed('dbadmin')"
+                      ng-class="{'active': isMenuGroupCurrent('kb')}">
             <p class="sidenav-item">
-                <md-icon>insert_chart</md-icon>
-                {{ 'Statistics' | translate }}
+                <md-icon>local_library</md-icon>
+                {{ 'KB management' | translate }}
+            </p>
+            <md-icon class="sidenav-group-arrow">{{ isMenuGroupOpen('kb') ? 'expand_more' : 'chevron_right' }}</md-icon>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.info_risk" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>find_in_page</md-icon>
+                {{ 'Information risks' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.op_risk" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>warning</md-icon>
+                {{ 'Operational risks' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.models" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>archive</md-icon>
+                {{ 'Models' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.risk_sources" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>flare</md-icon>
+                {{ 'Risk Sources' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.reassessment_triggers" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>playlist_add_check</md-icon>
+                {{ 'Reassessment trigger criteria' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.deliveries_models" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>insert_drive_file</md-icon>
+                {{ 'Deliverable templates' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.analysis_guides" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>dashboard</md-icon>
+                {{ 'Helpful informations' | translate }}
+            </p>
+        </md-list-item>
+
+        <md-list-item ui-sref="main.kb_mgmt.questions" ui-sref-active="active" ng-show="isAllowed('dbadmin') && isMenuGroupOpen('kb')">
+            <p class="sidenav-sub-item">
+                <md-icon>question_answer</md-icon>
+                {{ 'Questions of trends assessment' | translate }}
             </p>
         </md-list-item>
 
