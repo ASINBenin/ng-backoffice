@@ -9,6 +9,40 @@
             </md-input-container>
         </div>
 
-        <div ng-include="'views/submissions.table.admin.html'"></div>
+        <md-progress-linear ng-if="isLoading" md-mode="indeterminate"></md-progress-linear>
+        <p style="padding: 16px 24px" ng-if="!isLoading && entities.length === 0" translate>No report has been submitted.</p>
+
+        <!-- One row per entity: its versions, the appreciation and the download are in the report page -->
+        <md-table-container flex ng-if="entities.length > 0">
+            <table md-table>
+                <thead md-head>
+                <tr md-row>
+                    <th md-column><span translate>Entity</span></th>
+                    <th md-column><span translate>Analyses</span></th>
+                    <th md-column><span translate>Versions</span></th>
+                    <th md-column><span translate>Last sent</span></th>
+                    <th md-column><span translate>To appreciate</span></th>
+                    <th md-column><span translate>Actions</span></th>
+                </tr>
+                </thead>
+                <tbody md-body>
+                <tr md-row ng-repeat="entity in entities | filter:matchesSearch track by entity.clientId" class="clickable-row"
+                    ui-sref="main.admin.submission({submissionId: entity.latest.id, clientId: entity.clientId})"
+                    ng-class="{'submission-row-unopened': entity.hasUnopened}">
+                    <td md-cell>{{ entity.clientName }}</td>
+                    <td md-cell>{{ entity.analyses.join(', ') }}</td>
+                    <td md-cell>{{ entity.versionsCount }}</td>
+                    <td md-cell>{{ entity.latest.submittedAt | date:'dd/MM/yyyy HH:mm' }} - {{ entity.latest.analysisLabel }} (v{{ entity.latest.version }})</td>
+                    <td md-cell>{{ entity.toAppreciateCount }}</td>
+                    <td md-cell>
+                        <md-button class="md-icon-button md-primary" aria-label="{{ 'Details' | translate }}">
+                            <md-tooltip md-direction="top">{{ 'Details' | translate }}</md-tooltip>
+                            <md-icon>visibility</md-icon>
+                        </md-button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </md-table-container>
     </md-content>
 </section>

@@ -2,9 +2,9 @@
 
     angular
         .module('BackofficeApp')
-        .factory('AdminCampaignService', [ '$resource', AdminCampaignService ]);
+        .factory('AdminCampaignService', [ '$resource', '$mdDialog', '$mdMedia', '$rootScope', 'gettextCatalog', AdminCampaignService ]);
 
-    function AdminCampaignService($resource) {
+    function AdminCampaignService($resource, $mdDialog, $mdMedia, $rootScope, gettextCatalog) {
         var self = this;
 
         self.CampaignResource = $resource('api/campaigns/:campaignId', { campaignId: '@id' },
@@ -36,34 +36,67 @@
             self.CampaignResource.update(params, success, error);
         };
 
-        var deleteCampaign = function (id, success, error) {
-            self.CampaignResource.delete({campaignId: id}, success, error);
+        // Runs the action once confirmed; resolves when it is done
+        function confirmThen(ev, title, text, okLabel, action) {
+            var confirm = $mdDialog.confirm()
+                .title(title)
+                .textContent(text)
+                .targetEvent(ev)
+                .ok(okLabel)
+                .cancel(gettextCatalog.getString('Cancel'));
+
+            return $mdDialog.show(confirm).then(action);
+        }
+
+        var confirmPublishCampaign = function (ev, campaign) {
+            return confirmThen(ev,
+                gettextCatalog.getString('Publish the campaign "{{label}}"?', {label: campaign.label}),
+                gettextCatalog.getString('The campaign opens in the invited entities at its start. Afterwards, only the label, the description, the end (postponed) and the signature (removed) can be changed, and the scales of its model are frozen. This operation is irreversible.'),
+                gettextCatalog.getString('Publish'),
+                function () {
+                    return self.CampaignStatusResource.save({campaignId: campaign.id, action: 'publish'}, {}).$promise;
+                }
+            );
         };
 
-        var publishCampaign = function (id, success, error) {
-            self.CampaignStatusResource.save({campaignId: id, action: 'publish'}, {}, success, error);
+        var confirmCloseCampaign = function (ev, campaign) {
+            return confirmThen(ev,
+                gettextCatalog.getString('Close the campaign "{{label}}"?', {label: campaign.label}),
+                gettextCatalog.getString('The entities will no longer be able to send reports. This operation is irreversible.'),
+                gettextCatalog.getString('Close campaign'),
+                function () {
+                    return self.CampaignStatusResource.save({campaignId: campaign.id, action: 'close'}, {}).$promise;
+                }
+            );
         };
 
-        var closeCampaign = function (id, success, error) {
-            self.CampaignStatusResource.save({campaignId: id, action: 'close'}, {}, success, error);
-        };
-
-        /**
-         * New response deadline and end date of a published campaign: they can only be postponed.
-         */
-        var extendCampaignDates = function (id, responseDeadline, endDate, success, error) {
-            self.CampaignStatusResource.save({campaignId: id, action: 'dates'}, {
-                responseDeadline: toDateString(responseDeadline),
-                endDate: toDateString(endDate)
-            }, success, error);
+        var confirmDeleteCampaign = function (ev, campaign) {
+            return confirmThen(ev,
+                gettextCatalog.getString('Delete the campaign "{{label}}"?', {label: campaign.label}),
+                gettextCatalog.getString('This operation is irreversible.'),
+                gettextCatalog.getString('Delete'),
+                function () {
+                    return self.CampaignResource.delete({campaignId: campaign.id}).$promise;
+                }
+            );
         };
 
         self.StatisticsResource = $resource('api/campaign-statistics/:campaignId', {}, {
             'query': {isArray: false}
         });
 
+        // Reports whose latest version waits for an appreciation, shown as badges in the menu;
+        // every overview loading updates them
+        var pendingAppreciations = {inCampaigns: 0, outsideCampaigns: 0, total: 0};
+
         var getStatisticsOverview = function () {
-            return self.StatisticsResource.query().$promise;
+            return self.StatisticsResource.query().$promise.then(function (overview) {
+                pendingAppreciations.inCampaigns = overview.pendingAppreciations.inCampaigns;
+                pendingAppreciations.outsideCampaigns = overview.pendingAppreciations.outsideCampaigns;
+                pendingAppreciations.total = pendingAppreciations.inCampaigns + pendingAppreciations.outsideCampaigns;
+
+                return overview;
+            });
         };
 
         var getCampaignStatistics = function (id) {
@@ -83,6 +116,114 @@
             return self.CampaignModelResource.query(params).$promise;
         };
 
+        /**
+         * Dialog to create a campaign, or to edit one when its form is given (see toCampaignForm).
+         */
+        var showCampaignDialog = function (ev, campaign) {
+            return $mdDialog.show({
+                controller: ['$scope', '$mdDialog', 'campaign', CampaignDialogCtrl],
+                templateUrl: 'views/dialogs/create.campaigns.admin.html',
+                targetEvent: ev,
+                scope: $rootScope.$dialogScope.$new(),
+                preserveScope: false,
+                clickOutsideToClose: false,
+                fullscreen: $mdMedia('sm') || $mdMedia('xs'),
+                locals: {
+                    'campaign': campaign
+                }
+            });
+        };
+
+        function CampaignDialogCtrl($scope, $mdDialog, campaign) {
+            $scope.campaign = campaign || {
+                label: '',
+                description: '',
+                model: null,
+                startDate: null,
+                endDate: null,
+                isSignatureRequired: false,
+                clients: []
+            };
+
+            // Once published, the entities work on the campaign: the model, the start and the entities are fixed,
+            // the end can only be postponed and the signature only removed (same rules as the API)
+            var initial = angular.copy($scope.campaign);
+            $scope.isPublished = initial.status === 'published';
+            // A campaign cannot start in the past
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            $scope.minStartDate = function () {
+                return $scope.isPublished ? null : today;
+            };
+            $scope.minEndDate = function () {
+                if ($scope.isPublished) {
+                    return initial.endDate;
+                }
+
+                return $scope.campaign.startDate > today ? $scope.campaign.startDate : today;
+            };
+            $scope.canRequireSignature = !$scope.isPublished || initial.isSignatureRequired;
+
+            $scope.searchModels = function (text) {
+                return getSelectableModels({filter: text}).then(function (data) {
+                    return data.models;
+                });
+            };
+
+            $scope.searchClients = function (text) {
+                var selectedIds = $scope.campaign.clients.map(function (client) {
+                    return client.id;
+                });
+
+                return getSelectableClients({filter: text}).then(function (data) {
+                    return data.clients.filter(function (client) {
+                        return selectedIds.indexOf(client.id) === -1;
+                    });
+                });
+            };
+
+            $scope.cancel = function () {
+                $mdDialog.cancel();
+            };
+
+            $scope.create = function () {
+                $mdDialog.hide($scope.campaign);
+            };
+        }
+
+        // Campaign from the API -> form of the dialog
+        function toCampaignForm(data) {
+            return {
+                id: data.id,
+                status: data.status,
+                label: data.label,
+                description: data.description,
+                model: data.model,
+                startDate: toDate(data.startDate),
+                endDate: toDate(data.endDate),
+                isSignatureRequired: data.isSignatureRequired,
+                clients: data.participants.map(function (participant) {
+                    return participant.client;
+                })
+            };
+        }
+
+        // Form of the dialog -> parameters of the API
+        function toCampaignParams(form) {
+            return {
+                id: form.id,
+                label: form.label,
+                description: form.description,
+                modelId: form.model.id,
+                startDate: toDateString(form.startDate),
+                endDate: toDateString(form.endDate),
+                isSignatureRequired: form.isSignatureRequired,
+                clientIds: form.clients.map(function (client) {
+                    return client.id;
+                })
+            };
+        }
+
         // The API exchanges dates as YYYY-MM-DD, the date pickers as local dates
         function toDate(value) {
             var parts = value.split('-');
@@ -99,15 +240,18 @@
             getCampaign: getCampaign,
             createCampaign: createCampaign,
             updateCampaign: updateCampaign,
-            deleteCampaign: deleteCampaign,
-            publishCampaign: publishCampaign,
-            closeCampaign: closeCampaign,
-            extendCampaignDates: extendCampaignDates,
+            confirmPublishCampaign: confirmPublishCampaign,
+            confirmCloseCampaign: confirmCloseCampaign,
+            confirmDeleteCampaign: confirmDeleteCampaign,
             addCampaignParticipants: addCampaignParticipants,
             getStatisticsOverview: getStatisticsOverview,
+            pendingAppreciations: pendingAppreciations,
             getCampaignStatistics: getCampaignStatistics,
             getSelectableClients: getSelectableClients,
             getSelectableModels: getSelectableModels,
+            showCampaignDialog: showCampaignDialog,
+            toCampaignForm: toCampaignForm,
+            toCampaignParams: toCampaignParams,
             toDate: toDate,
             toDateString: toDateString
         };

@@ -1,0 +1,12 @@
+<!-- Status of a campaign, in the same style as the progress shown to the entities in the FrontOffice -->
+<span ng-switch="campaign.status">
+    <span ng-switch-when="draft" class="campaign-progress campaign-progress-pending">
+        <md-icon>edit</md-icon>{{ 'Draft' | translate }}
+    </span>
+    <span ng-switch-when="published" class="campaign-progress campaign-progress-active">
+        <md-icon>play_circle_outline</md-icon>{{ 'Published' | translate }}
+    </span>
+    <span ng-switch-when="closed" class="campaign-progress campaign-progress-neutral">
+        <md-icon>lock_outline</md-icon>{{ 'Closed' | translate }}
+    </span>
+</span>

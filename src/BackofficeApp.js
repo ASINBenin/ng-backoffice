@@ -4,8 +4,10 @@ angular
         'ui.tree', 'ngMessages', 'ngSanitize', 'AnrModule'])
     .config(['$mdThemingProvider', '$stateProvider', '$urlRouterProvider', 'localStorageServiceProvider',
              '$httpProvider', '$breadcrumbProvider', '$provide', 'gettext', '$mdAriaProvider', '$locationProvider',
+             '$mdDateLocaleProvider',
         function ($mdThemingProvider, $stateProvider, $urlRouterProvider, localStorageServiceProvider,
-                  $httpProvider, $breadcrumbProvider, $provide, gettext, $mdAriaProvider, $locationProvider) {
+                  $httpProvider, $breadcrumbProvider, $provide, gettext, $mdAriaProvider, $locationProvider,
+                  $mdDateLocaleProvider) {
             // Store the state provider to be allow controllers to inject their routes
             window.$stateProvider = $stateProvider;
 
@@ -22,6 +24,28 @@ angular
 
             // Globally disables all ARIA warnings.
             $mdAriaProvider.disableWarnings();
+
+            // Date pickers : jj/mm/aaaa, semaine du lundi ; noms des mois et des jours traduits au lancement (run)
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            $mdDateLocaleProvider.firstDayOfWeek = 1;
+            $mdDateLocaleProvider.formatDate = function (date) {
+                if (!(date instanceof Date) || isNaN(date.getTime())) {
+                    return '';
+                }
+                return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear();
+            };
+            $mdDateLocaleProvider.parseDate = function (text) {
+                var parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((text || '').trim());
+                if (!parts) {
+                    return new Date(NaN);
+                }
+                var date = new Date(+parts[3], parts[2] - 1, +parts[1]);
+                // 31/02/2026 refusé au lieu de devenir le 3 mars
+                return date.getDate() === +parts[1] && date.getMonth() === parts[2] - 1 ? date : new Date(NaN);
+            };
+            $mdDateLocaleProvider.isDateComplete = function (text) {
+                return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test((text || '').trim());
+            };
 
             localStorageServiceProvider
                 .setStorageType('localStorage');
@@ -106,6 +130,18 @@ angular
                 ncyBreadcrumb: {
                     label: '{{campaign.label || ("Campaign"|translate)}}',
                     parent: 'main.admin.campaigns'
+                }
+            }).state('main.admin.submission', {
+                url: "/submissions/:submissionId?clientId",
+                views: {
+                    // Controller on the view scope: the breadcrumb reads the analysis label there
+                    "main@main": {
+                        templateUrl: "views/submission.review.admin.html",
+                        controller: 'BackofficeAdminSubmissionReviewCtrl'
+                    }
+                },
+                ncyBreadcrumb: {
+                    label: '{{submission.analysisLabel || ("Report"|translate)}}'
                 }
             }).state('main.admin.submissions', {
                 url: "/submissions",
@@ -341,8 +377,8 @@ angular
             }]);
             $httpProvider.interceptors.push('monarcHttpInter');
         }]).
-    run(['ConfigService', 'UserService', 'gettextCatalog', '$rootScope',
-        function (ConfigService, UserService, gettextCatalog, $rootScope) {
+    run(['ConfigService', 'UserService', 'gettextCatalog', '$rootScope', '$mdDateLocale', 'gettext',
+        function (ConfigService, UserService, gettextCatalog, $rootScope, $mdDateLocale, gettext) {
             $rootScope.OFFICE_MODE = 'BO';
 
             ConfigService.loadConfig(function () {
@@ -400,6 +436,19 @@ angular
             // dialog have their distinct scope and avoid editing the parent one.
             $rootScope.$dialogScope = $rootScope.$new();
 
+            var dateNames = {
+                months: [gettext('January'), gettext('February'), gettext('March'), gettext('April'), gettext('May'),
+                    gettext('June'), gettext('July'), gettext('August'), gettext('September'), gettext('October'),
+                    gettext('November'), gettext('December')],
+                shortMonths: [gettext('Jan'), gettext('Feb'), gettext('Mar'), gettext('Apr'), gettext('May'),
+                    gettext('Jun'), gettext('Jul'), gettext('Aug'), gettext('Sep'), gettext('Oct'), gettext('Nov'),
+                    gettext('Dec')],
+                days: [gettext('Sunday'), gettext('Monday'), gettext('Tuesday'), gettext('Wednesday'),
+                    gettext('Thursday'), gettext('Friday'), gettext('Saturday')],
+                shortDays: [gettext('Sun'), gettext('Mon'), gettext('Tue'), gettext('Wed'), gettext('Thu'),
+                    gettext('Fri'), gettext('Sat')]
+            };
+
             // Method to update pagination labels globally when switching language in account settings
             $rootScope.updatePaginationLabels = function () {
                 $rootScope.paginationLabels = {
@@ -407,6 +456,12 @@ angular
                     rowsPerPage: gettextCatalog.getString('Rows per page:'),
                     of: gettextCatalog.getString('of')
                 }
+                // Calendriers des date pickers, dans la langue de l'interface
+                angular.forEach(dateNames, function (names, key) {
+                    $mdDateLocale[key] = names.map(function (name) {
+                        return gettextCatalog.getString(name);
+                    });
+                });
             }
 
             $rootScope.updatePaginationLabels();

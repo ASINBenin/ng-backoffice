@@ -37,39 +37,40 @@
                         md-min-length="0"
                         md-input-name="model"
                         md-floating-label="{{ 'Specific model' | translate }}"
+                        ng-disabled="isPublished"
                         required>
                     <md-item-template>
                         <span md-highlight-text="modelSearchText" md-highlight-flags="i">{{ model.label }}</span>
                     </md-item-template>
                     <md-not-found>{{ 'No specific model available' | translate }}</md-not-found>
                 </md-autocomplete>
+                <p class="md-caption" ng-if="isPublished" translate>The entities work on this model: it can no longer be changed, nor can the start or the invited entities.</p>
 
                 <div layout="row" layout-xs="column">
                     <md-input-container flex>
                         <label translate>Start</label>
-                        <md-datepicker ng-model="campaign.startDate" name="startDate" required></md-datepicker>
-                    </md-input-container>
-                    <md-input-container flex>
-                        <label translate>Response deadline</label>
-                        <md-datepicker ng-model="campaign.responseDeadline" name="responseDeadline"
-                                       md-min-date="campaign.startDate" required></md-datepicker>
+                        <md-datepicker ng-model="campaign.startDate" name="startDate" ng-disabled="isPublished"
+                                       md-min-date="minStartDate()" required></md-datepicker>
                     </md-input-container>
                     <md-input-container flex>
                         <label translate>End</label>
                         <md-datepicker ng-model="campaign.endDate" name="endDate"
-                                       md-min-date="campaign.responseDeadline" required></md-datepicker>
+                                       md-min-date="minEndDate()" required></md-datepicker>
                     </md-input-container>
                 </div>
+                <p class="md-caption" ng-if="!isPublished" translate>The campaign opens in the entities at its start; an entity without a report at its end is late.</p>
+                <p class="md-caption" ng-if="isPublished" translate>The end can only be postponed; the entities are informed.</p>
 
                 <md-subheader>{{ 'Options' | translate }}</md-subheader>
                 <div layout="column">
-                    <md-checkbox ng-model="campaign.isSignatureRequired" class="md-primary">
+                    <md-checkbox ng-model="campaign.isSignatureRequired" class="md-primary campaign-option-checkbox"
+                                 ng-disabled="!canRequireSignature">
                         {{ 'Electronic signature of the report required' | translate }}
                     </md-checkbox>
                 </div>
 
-                <md-subheader>{{ 'Invited entities' | translate }}</md-subheader>
-                <md-chips ng-model="campaign.clients" md-require-match="true" md-autocomplete-snap>
+                <md-subheader ng-if="!isPublished">{{ 'Invited entities' | translate }}</md-subheader>
+                <md-chips ng-if="!isPublished" ng-model="campaign.clients" md-require-match="true" md-autocomplete-snap>
                     <md-autocomplete
                             md-no-cache="true"
                             md-search-text="clientSearchText"

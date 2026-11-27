@@ -4,7 +4,7 @@
         .module('BackofficeApp')
         .controller('BackofficeMainCtrl', [
             '$scope', '$rootScope', '$state', '$mdSidenav', '$mdMedia', 'gettextCatalog', 'UserService',
-            'UserProfileService', 'localStorageService', '$transitions', BackofficeMainCtrl
+            'UserProfileService', 'localStorageService', '$transitions', 'AdminCampaignService', BackofficeMainCtrl
         ])
         .directive('focusMe', function($timeout) {
           return {
@@ -23,7 +23,7 @@
      * Main Controller for the Backoffice module
      */
     function BackofficeMainCtrl($scope, $rootScope, $state, $mdSidenav, $mdMedia, gettextCatalog, UserService,
-                                UserProfileService, localStorageService, $transitions) {
+                                UserProfileService, localStorageService, $transitions, AdminCampaignService) {
         if (!UserService.isAuthenticated() && !UserService.reauthenticate()) {
             setTimeout(function() {
                 $state.transitionTo('login');
@@ -92,7 +92,7 @@
 
         // Foldable menu groups: the folded ones are remembered in the browser
         var menuGroupStates = {
-            campaigns: ['main.admin.campaigns', 'main.admin.campaign', 'main.admin.submissions'],
+            campaigns: ['main.admin.campaigns', 'main.admin.campaign', 'main.admin.submissions', 'main.admin.submission'],
             kb: ['main.kb_mgmt']
         };
         var foldedMenuGroups = localStorageService.get('folded_menu_groups') || {};
@@ -120,6 +120,17 @@
         }
         unfoldCurrentMenuGroup();
         $scope.$on('$destroy', $transitions.onSuccess({}, unfoldCurrentMenuGroup));
+
+        // Badges of the reports waiting for an appreciation: the e-mail can be missed, the menu cannot.
+        // Reports arrive at any time, so every page change reads them again
+        $scope.pendingAppreciations = AdminCampaignService.pendingAppreciations;
+        function updatePendingAppreciations() {
+            if ($rootScope.isAllowed('campadmin')) {
+                AdminCampaignService.getStatisticsOverview();
+            }
+        }
+        updatePendingAppreciations();
+        $scope.$on('$destroy', $transitions.onSuccess({}, updatePendingAppreciations));
     }
 
 })();

@@ -30,6 +30,8 @@
                 <md-icon>flag</md-icon>
                 {{ 'Campaigns management' | translate }}
             </p>
+            <span class="menu-badge" ng-if="!isMenuGroupOpen('campaigns') && pendingAppreciations.total > 0"
+                  title="{{ 'Reports to appreciate' | translate }}">{{ pendingAppreciations.total }}</span>
             <md-icon class="sidenav-group-arrow">{{ isMenuGroupOpen('campaigns') ? 'expand_more' : 'chevron_right' }}</md-icon>
         </md-list-item>
 
@@ -39,6 +41,8 @@
                 <md-icon>list</md-icon>
                 {{ 'Campaigns' | translate }}
             </p>
+            <span class="menu-badge" ng-if="pendingAppreciations.inCampaigns > 0"
+                  title="{{ 'Reports to appreciate' | translate }}">{{ pendingAppreciations.inCampaigns }}</span>
         </md-list-item>
 
         <md-list-item ui-sref="main.admin.submissions" ui-sref-active="active" ng-show="isAllowed('campadmin') && isMenuGroupOpen('campaigns')">
@@ -46,6 +50,8 @@
                 <md-icon>description</md-icon>
                 {{ 'Reports outside any campaign' | translate }}
             </p>
+            <span class="menu-badge" ng-if="pendingAppreciations.outsideCampaigns > 0"
+                  title="{{ 'Reports to appreciate' | translate }}">{{ pendingAppreciations.outsideCampaigns }}</span>
         </md-list-item>
 
         <md-divider ng-show="isAllowed('dbadmin') && (isAllowed('campadmin') || isAllowed('superadmin'))"></md-divider>

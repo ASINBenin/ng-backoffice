@@ -5997,9 +5997,6 @@ msgstr "Modèle"
 msgid "Start"
 msgstr "Début"
 
-msgid "Response deadline"
-msgstr "Date de démarrage attendue"
-
 msgid "End"
 msgstr "Fin"
 
@@ -6039,8 +6036,8 @@ msgstr "La campagne a été modifiée."
 msgid "Publish the campaign \"{{label}}\"?"
 msgstr "Publier la campagne « {{label}} » ?"
 
-msgid "The invited entities will be able to participate. The campaign can no longer be modified and the scales of its model are frozen. This operation is irreversible."
-msgstr "Les entités invitées pourront participer. La campagne ne sera plus modifiable et les échelles de son modèle seront figées. Cette opération est irréversible."
+msgid "The campaign opens in the invited entities at its start. Afterwards, only the label, the description, the end (postponed) and the signature (removed) can be changed, and the scales of its model are frozen. This operation is irreversible."
+msgstr "La campagne s'ouvre dans les entités invitées à son début. Ensuite, seuls le libellé, la description, la fin (repoussée) et la signature (retirée) pourront changer, et les échelles de son modèle seront figées. Cette opération est irréversible."
 
 msgid "The campaign has been published."
 msgstr "La campagne a été publiée."
@@ -6072,8 +6069,8 @@ msgstr "Renouveler"
 msgid "A new token has been sent to the entity FrontOffice."
 msgstr "Un nouveau jeton a été transmis au FrontOffice de l'entité."
 
-msgid "The entities will no longer be able to participate or send reports. This operation is irreversible."
-msgstr "Les entités ne pourront plus participer ni envoyer de rapport. Cette opération est irréversible."
+msgid "The entities will no longer be able to send reports. This operation is irreversible."
+msgstr "Les entités ne pourront plus envoyer de rapport. Cette opération est irréversible."
 
 msgid "No report has been submitted."
 msgstr "Aucun rapport n'a été soumis."
@@ -6141,15 +6138,6 @@ msgstr "Rapports envoyés"
 msgid "Last report"
 msgstr "Dernier rapport"
 
-msgid "Participation"
-msgstr "Participation"
-
-msgid "Participating"
-msgstr "Participe"
-
-msgid "Invited"
-msgstr "Invitée"
-
 msgid "Published on"
 msgstr "Publiée le"
 
@@ -6162,14 +6150,11 @@ msgstr "Créée par"
 msgid "Signature required"
 msgstr "Signature requise"
 
-msgid "Postpone the dates"
-msgstr "Repousser les dates"
+msgid "The entities work on this model: it can no longer be changed, nor can the start or the invited entities."
+msgstr "Les entités travaillent sur ce modèle : il ne peut plus être changé, pas plus que le début ni les entités invitées."
 
-msgid "A date can only be postponed. The invited entities receive the new dates by email."
-msgstr "Une date peut seulement être repoussée. Les entités invitées reçoivent les nouvelles dates par courriel."
-
-msgid "The dates have been postponed and the entities informed."
-msgstr "Les dates ont été repoussées et les entités informées."
+msgid "The end can only be postponed; the entities are informed."
+msgstr "La fin peut seulement être repoussée ; les entités en sont informées."
 
 msgid "Invite"
 msgstr "Inviter"
@@ -6183,14 +6168,11 @@ msgstr "Inviter des entités"
 msgid "The entities have been invited."
 msgstr "Les entités ont été invitées."
 
-msgid "The invited entities get the dates of the campaign and receive the invitation by email. They can participate until the end of the campaign."
-msgstr "Les entités invitées reçoivent les dates de la campagne et l'invitation par courriel. Elles peuvent participer jusqu'à la fin de la campagne."
+msgid "The invited entities get the dates of the campaign and receive the invitation by email. The campaign opens in their MONARC at its start."
+msgstr "Les entités invitées reçoivent les dates de la campagne et l'invitation par courriel. La campagne s'ouvre dans leur MONARC à son début."
 
 msgid "Statistics"
 msgstr "Statistiques"
-
-msgid "To start"
-msgstr "À démarrer"
 
 msgid "Analysis in progress"
 msgstr "Analyse en cours"
@@ -6213,23 +6195,11 @@ msgstr "Ont démarré"
 msgid "With a report"
 msgstr "Ont envoyé un rapport"
 
-msgid "Versions received"
-msgstr "Versions reçues"
-
-msgid "Signed versions"
-msgstr "Versions signées"
-
 msgid "No data yet."
 msgstr "Pas encore de données."
 
 msgid "Late entities"
 msgstr "Entités en retard"
-
-msgid "Started after the expected date"
-msgstr "Démarrages après la date attendue"
-
-msgid "First report after the end"
-msgstr "Premiers rapports après la fin"
 
 msgid "Progress of the entities"
 msgstr "Avancement des entités"
@@ -6408,6 +6378,18 @@ msgstr "Histogramme vertical"
 msgid "Values"
 msgstr "Valeurs"
 
+msgid "Progress chart"
+msgstr "Graphe d'avancement"
+
+msgid "Appreciation chart"
+msgstr "Graphe des appréciations"
+
+msgid "Ring"
+msgstr "Anneau"
+
+msgid "In share, the progress and the evolution are counted on the invited entities, the appreciations on the latest reports."
+msgstr "En part, l'avancement et l'évolution se rapportent aux entités invitées, les appréciations aux derniers rapports."
+
 msgid "Share (%)"
 msgstr "Part (%)"
 
@@ -6505,3 +6487,150 @@ msgstr "Le compte SSO a été délié avec succès."
 
 msgid "An error occurred while unlinking the SSO account."
 msgstr "Une erreur est survenue lors de la suppression de la liaison SSO."
+
+msgid "January"
+msgstr "Janvier"
+
+msgid "February"
+msgstr "Février"
+
+msgid "March"
+msgstr "Mars"
+
+msgid "April"
+msgstr "Avril"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juin"
+
+msgid "July"
+msgstr "Juillet"
+
+msgid "August"
+msgstr "Août"
+
+msgid "September"
+msgstr "Septembre"
+
+msgid "October"
+msgstr "Octobre"
+
+msgid "November"
+msgstr "Novembre"
+
+msgid "December"
+msgstr "Décembre"
+
+msgid "Jan"
+msgstr "Janv"
+
+msgid "Feb"
+msgstr "Fév"
+
+msgid "Mar"
+msgstr "Mars"
+
+msgid "Apr"
+msgstr "Avr"
+
+msgid "Jun"
+msgstr "Juin"
+
+msgid "Jul"
+msgstr "Juill"
+
+msgid "Aug"
+msgstr "Août"
+
+msgid "Sep"
+msgstr "Sept"
+
+msgid "Oct"
+msgstr "Oct"
+
+msgid "Nov"
+msgstr "Nov"
+
+msgid "Dec"
+msgstr "Déc"
+
+msgid "Sunday"
+msgstr "Dimanche"
+
+msgid "Monday"
+msgstr "Lundi"
+
+msgid "Tuesday"
+msgstr "Mardi"
+
+msgid "Wednesday"
+msgstr "Mercredi"
+
+msgid "Thursday"
+msgstr "Jeudi"
+
+msgid "Friday"
+msgstr "Vendredi"
+
+msgid "Saturday"
+msgstr "Samedi"
+
+msgid "Sun"
+msgstr "Dim"
+
+msgid "Mon"
+msgstr "Lun"
+
+msgid "Tue"
+msgstr "Mar"
+
+msgid "Wed"
+msgstr "Mer"
+
+msgid "Thu"
+msgstr "Jeu"
+
+msgid "Fri"
+msgstr "Ven"
+
+msgid "Sat"
+msgstr "Sam"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Report"
+msgstr "Rapport"
+
+msgid "Versions"
+msgstr "Versions"
+
+msgid "Last sent"
+msgstr "Dernier envoi"
+
+msgid "To appreciate"
+msgstr "À apprécier"
+
+msgid "Outside any campaign"
+msgstr "Hors campagne"
+
+msgid "Change the appreciation"
+msgstr "Modifier l'appréciation"
+
+msgid "Not appreciated yet."
+msgstr "Pas encore apprécié."
+
+msgid "This report no longer exists."
+msgstr "Ce rapport n'existe plus."
+
+msgid "Upcoming"
+msgstr "À venir"
+
+msgid "Progress"
+msgstr "Avancement"
+
+msgid "The campaign opens in the entities at its start; an entity without a report at its end is late."
+msgstr "La campagne s'ouvre dans les entités à son début ; une entité sans rapport à sa fin est en retard."

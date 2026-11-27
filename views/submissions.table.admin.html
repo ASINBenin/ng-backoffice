@@ -18,8 +18,9 @@
         </thead>
 
         <tbody md-body>
-        <tr md-row ng-repeat-start="submission in submissions | filter:matchesSearch"
-            ng-class="{'appreciation-row-with-comment': submission.appreciation.comment}">
+        <tr md-row ng-repeat-start="submission in submissions | filter:matchesSearch" class="clickable-row"
+            ui-sref="main.admin.submission({submissionId: submission.id, clientId: submission.clientId})"
+            ng-class="{'appreciation-row-with-comment': submission.appreciation.comment, 'submission-row-unopened': !submission.isOpened}">
             <td md-cell>{{ submission.clientName }}</td>
             <td md-cell>{{ submission.analysisLabel }}</td>
             <td md-cell>{{ submission.version }}</td>
@@ -37,14 +38,11 @@
                     <span ng-switch-when="very_satisfactory">{{ 'Very satisfactory' | translate }}</span>
                 </span>
             </td>
-            <td md-cell style="white-space: nowrap">
-                <md-button class="md-icon-button md-primary" ng-click="appreciate(submission, $event)" aria-label="{{ 'Appreciate' | translate }}">
-                    <md-tooltip md-direction="top">{{ 'Appreciate' | translate }}</md-tooltip>
-                    <md-icon>rate_review</md-icon>
-                </md-button>
-                <md-button class="md-icon-button md-primary" ng-click="download(submission)" aria-label="{{ 'Download' | translate }}">
-                    <md-tooltip md-direction="top">{{ 'Download' | translate }}</md-tooltip>
-                    <md-icon>file_download</md-icon>
+            <!-- Appreciation and download are on the page of the report -->
+            <td md-cell>
+                <md-button class="md-icon-button md-primary" aria-label="{{ 'Details' | translate }}">
+                    <md-tooltip md-direction="top">{{ 'Details' | translate }}</md-tooltip>
+                    <md-icon>visibility</md-icon>
                 </md-button>
             </td>
         </tr>

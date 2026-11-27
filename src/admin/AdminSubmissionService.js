@@ -3,10 +3,12 @@
     angular
         .module('BackofficeApp')
         .factory('AdminSubmissionService', [
-            '$resource', '$http', '$mdDialog', 'toastr', 'gettextCatalog', 'DownloadService', AdminSubmissionService
+            '$resource', '$http', '$mdDialog', 'toastr', 'gettextCatalog', 'DownloadService', 'AdminCampaignService',
+            AdminSubmissionService
         ]);
 
-    function AdminSubmissionService($resource, $http, $mdDialog, toastr, gettextCatalog, DownloadService) {
+    function AdminSubmissionService($resource, $http, $mdDialog, toastr, gettextCatalog, DownloadService,
+                                    AdminCampaignService) {
         var submissionResource = $resource('api/entity-submissions', {}, {'query': {isArray: false}});
 
         /**
@@ -17,17 +19,27 @@
             return submissionResource.query(params).$promise;
         };
 
-        var downloadSubmission = function (submission) {
+        /**
+         * PDF of a report version: { data, fileName, type }. The server marks it as opened.
+         */
+        var getSubmissionFile = function (submission) {
             return $http.get('api/entity-submissions/' + submission.id, {responseType: 'arraybuffer'})
                 .then(function (response) {
-                    var disposition = response.headers('Content-Disposition');
-                    var fileName = /filename="([^"]+)"/.exec(disposition);
-                    DownloadService.downloadBlob(
-                        response.data,
-                        fileName === null ? 'report.pdf' : fileName[1],
-                        response.headers('Content-Type')
-                    );
+                    var fileName = /filename="([^"]+)"/.exec(response.headers('Content-Disposition'));
+                    submission.isOpened = true;
+
+                    return {
+                        data: response.data,
+                        fileName: fileName === null ? 'report.pdf' : fileName[1],
+                        type: response.headers('Content-Type')
+                    };
                 });
+        };
+
+        var downloadSubmission = function (submission) {
+            return getSubmissionFile(submission).then(function (file) {
+                DownloadService.downloadBlob(file.data, file.fileName, file.type);
+            });
         };
 
         /**
@@ -73,6 +85,7 @@
                         appreciatedAt: new Date().toISOString()
                     };
                     toastr.success(gettextCatalog.getString('The appreciation has been saved.'));
+                    AdminCampaignService.getStatisticsOverview();
                     $mdDialog.hide();
                 }).finally(function () {
                     $scope.isSaving = false;
@@ -86,6 +99,7 @@
 
         return {
             getSubmissions: getSubmissions,
+            getSubmissionFile: getSubmissionFile,
             downloadSubmission: downloadSubmission,
             showAppreciationDialog: showAppreciationDialog,
             formatSize: formatSize

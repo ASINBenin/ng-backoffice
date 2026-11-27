@@ -1,0 +1,66 @@
+<md-card md-theme="light" layout="column" class="main-card">
+    <md-toolbar class="md-table-toolbar md-default">
+        <div class="md-toolbar-tools">
+            <md-button class="md-icon-button" ng-click="back()" aria-label="{{ 'Back' | translate }}">
+                <md-tooltip md-direction="bottom">{{ 'Back' | translate }}</md-tooltip>
+                <md-icon>arrow_back</md-icon>
+            </md-button>
+            <h2 class="md-title" ng-if="submission">{{ submission.clientName }} - {{ submission.analysisLabel }} (v{{ submission.version }})</h2>
+            <span flex></span>
+            <md-button class="md-icon-button md-primary" ng-if="submission" ng-click="download()" aria-label="{{ 'Download' | translate }}">
+                <md-tooltip md-direction="bottom">{{ 'Download' | translate }}</md-tooltip>
+                <md-icon>file_download</md-icon>
+            </md-button>
+            <md-button class="md-icon-button md-primary" ng-if="submission" ng-click="appreciate($event)"
+                       aria-label="{{ (submission.appreciation ? 'Change the appreciation' : 'Appreciate') | translate }}">
+                <md-tooltip md-direction="bottom">{{ (submission.appreciation ? 'Change the appreciation' : 'Appreciate') | translate }}</md-tooltip>
+                <md-icon>rate_review</md-icon>
+            </md-button>
+        </div>
+    </md-toolbar>
+
+    <md-progress-linear ng-if="isLoading" md-mode="indeterminate"></md-progress-linear>
+    <p style="padding: 16px 24px" ng-if="isNotFound" translate>This report no longer exists.</p>
+
+    <div layout="row" layout-xs="column" class="submission-review" ng-if="submission">
+        <!-- The browser shows the PDF: pages, zoom and search come with it -->
+        <div flex class="submission-review-pdf">
+            <iframe ng-if="pdfUrl" ng-src="{{ pdfUrl }}" title="{{ submission.analysisLabel }}"></iframe>
+        </div>
+
+        <div class="submission-review-side">
+            <h3 class="md-subhead" translate>Report</h3>
+            <dl class="submission-review-details">
+                <dt translate>Entity</dt><dd>{{ submission.clientName }}</dd>
+                <dt translate>Campaign</dt><dd>{{ submission.campaignLabel || ('Outside any campaign' | translate) }}</dd>
+                <dt translate>Analysis</dt><dd>{{ submission.analysisLabel }}</dd>
+                <dt translate>Date</dt><dd>{{ submission.submittedAt | date:'dd/MM/yyyy HH:mm' }}</dd>
+                <dt translate>Author</dt><dd>{{ submission.submittedBy }}</dd>
+                <dt translate>Signed</dt><dd>{{ (submission.isSigned ? 'Yes' : 'No') | translate }}</dd>
+            </dl>
+
+            <h3 class="md-subhead" translate>Appreciation</h3>
+            <p ng-if="!submission.appreciation" class="md-caption" translate>Not appreciated yet.</p>
+            <div ng-if="submission.appreciation">
+                <span ng-switch="submission.appreciation.level"
+                      class="appreciation-level appreciation-level-{{ submission.appreciation.level }}">
+                    <span ng-switch-when="insufficient">{{ 'Insufficient' | translate }}</span>
+                    <span ng-switch-when="to_improve">{{ 'To improve' | translate }}</span>
+                    <span ng-switch-when="satisfactory">{{ 'Satisfactory' | translate }}</span>
+                    <span ng-switch-when="very_satisfactory">{{ 'Very satisfactory' | translate }}</span>
+                </span>
+                <p class="md-caption">{{ submission.appreciation.appreciatedAt | date:'dd/MM/yyyy HH:mm' }}<span ng-if="submission.appreciatedBy">, {{ submission.appreciatedBy }}</span></p>
+                <div class="appreciation-comment" ng-if="submission.appreciation.comment" ng-bind-html="submission.appreciation.comment"></div>
+            </div>
+
+            <h3 class="md-subhead" ng-if="versions.length > 1" translate>Versions</h3>
+            <md-list class="md-dense" ng-if="versions.length > 1">
+                <md-list-item ng-repeat="version in versions track by version.id" ng-click="showVersion(version)"
+                              ng-class="{'submission-review-current': version === submission, 'submission-review-unopened': !version.isOpened}">
+                    <p><span ng-if="isOutsideCampaign">{{ version.analysisLabel }} - </span>v{{ version.version }} - {{ version.submittedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+                    <md-icon ng-if="!version.appreciation" class="submission-review-pending" title="{{ 'Reports to appreciate' | translate }}">fiber_manual_record</md-icon>
+                </md-list-item>
+            </md-list>
+        </div>
+    </div>
+</md-card>

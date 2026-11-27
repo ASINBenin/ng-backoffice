@@ -7,36 +7,134 @@
             </md-button>
             <h2 class="md-title">{{ campaign.label }}</h2>
             <span flex></span>
-            <span ng-switch="campaign.status">
-                <strong ng-switch-when="draft">{{ 'Draft' | translate }}</strong>
-                <strong ng-switch-when="published">{{ 'Published' | translate }}</strong>
-                <strong ng-switch-when="closed">{{ 'Closed' | translate }}</strong>
-            </span>
-            <md-button class="md-icon-button" ng-if="campaign.status === 'published'" ng-click="extendDates($event)"
-                       aria-label="{{ 'Postpone the dates' | translate }}">
-                <md-tooltip md-direction="bottom">{{ 'Postpone the dates' | translate }}</md-tooltip>
-                <md-icon>event</md-icon>
-            </md-button>
+            <span ng-include="'views/campaign.status.admin.html'"></span>
         </div>
     </md-toolbar>
 
     <md-progress-linear ng-if="isLoading" md-mode="indeterminate"></md-progress-linear>
 
     <md-tabs ng-if="campaign" md-border-bottom flex>
+        <md-tab label="{{ 'Statistics' | translate }}">
+            <md-content class="md-padding campaign-stats" ng-if="stats">
+                <!-- Chiffres clés : la barre donne la part des entités invitées -->
+                <div layout="row" layout-wrap>
+                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
+                        <div class="campaign-kpi campaign-kpi-blue">
+                            <md-icon>people</md-icon>
+                            <div class="campaign-kpi-value">{{ stats.entitiesCount }}</div>
+                            <div class="campaign-kpi-label" translate>Invited entities</div>
+                        </div>
+                    </div>
+                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
+                        <div class="campaign-kpi campaign-kpi-blue">
+                            <md-icon>play_circle_outline</md-icon>
+                            <div class="campaign-kpi-value">{{ percent(stats.startedCount, stats.entitiesCount) }} %</div>
+                            <div class="campaign-kpi-label">{{ 'Started' | translate }} ({{ stats.startedCount }} / {{ stats.entitiesCount }})</div>
+                            <md-progress-linear md-mode="determinate" value="{{ percent(stats.startedCount, stats.entitiesCount) }}"></md-progress-linear>
+                        </div>
+                    </div>
+                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
+                        <div class="campaign-kpi campaign-kpi-green">
+                            <md-icon>assignment_turned_in</md-icon>
+                            <div class="campaign-kpi-value">{{ percent(stats.progress.reported, stats.entitiesCount) }} %</div>
+                            <div class="campaign-kpi-label">{{ 'With a report' | translate }} ({{ stats.progress.reported }} / {{ stats.entitiesCount }})</div>
+                            <md-progress-linear md-mode="determinate" value="{{ percent(stats.progress.reported, stats.entitiesCount) }}"></md-progress-linear>
+                        </div>
+                    </div>
+                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
+                        <div class="campaign-kpi" ng-class="stats.progress.late > 0 ? 'campaign-kpi-orange' : 'campaign-kpi-grey'">
+                            <md-icon>error_outline</md-icon>
+                            <div class="campaign-kpi-value">{{ stats.progress.late }}</div>
+                            <div class="campaign-kpi-label" translate>Late entities</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="campaign-chart-settings">
+                    <div layout="row" layout-xs="column" layout-align="start center">
+                        <md-input-container class="md-block md-padding-right" flex-gt-sm="20" flex="100">
+                            <label translate>Values</label>
+                            <md-select ng-model="chartSettings.unit" ng-change="updateCharts()">
+                                <md-option value="count">{{ 'Number' | translate }}</md-option>
+                                <md-option value="percent">{{ 'Share (%)' | translate }}</md-option>
+                            </md-select>
+                        </md-input-container>
+                        <md-input-container class="md-block md-padding-right" flex-gt-sm="25" flex="100">
+                            <label translate>Progress chart</label>
+                            <md-select ng-model="chartSettings.progressType" ng-change="updateCharts()">
+                                <md-option value="doughnut">{{ 'Ring' | translate }}</md-option>
+                                <md-option value="horizontal">{{ 'Horizontal Bar Chart' | translate }}</md-option>
+                                <md-option value="vertical">{{ 'Vertical Bar Chart' | translate }}</md-option>
+                            </md-select>
+                        </md-input-container>
+                        <md-input-container class="md-block md-padding-right" flex-gt-sm="25" flex="100">
+                            <label translate>Appreciation chart</label>
+                            <md-select ng-model="chartSettings.appreciationsType" ng-change="updateCharts()">
+                                <md-option value="horizontal">{{ 'Horizontal Bar Chart' | translate }}</md-option>
+                                <md-option value="vertical">{{ 'Vertical Bar Chart' | translate }}</md-option>
+                                <md-option value="doughnut">{{ 'Ring' | translate }}</md-option>
+                            </md-select>
+                        </md-input-container>
+                    </div>
+                    <p class="md-caption" ng-if="chartSettings.unit === 'percent'" translate>In share, the progress and the evolution are counted on the invited entities, the appreciations on the latest reports.</p>
+                </div>
+
+                <div layout="row" layout-xs="column" layout-wrap>
+                    <div class="campaign-chart-cell" flex-gt-md="33" flex-gt-xs="50" flex="100">
+                        <div class="campaign-chart">
+                            <h3 class="md-subhead" translate>Progress of the entities</h3>
+                            <div class="campaign-chart-canvas" ng-if="stats.entitiesCount > 0"><canvas monarc-chart="charts.progress"></canvas></div>
+                            <p class="campaign-chart-empty" ng-if="stats.entitiesCount === 0" translate>No data yet.</p>
+                        </div>
+                    </div>
+                    <div class="campaign-chart-cell" flex-gt-md="33" flex-gt-xs="50" flex="100">
+                        <div class="campaign-chart">
+                            <h3 class="md-subhead" translate>Appreciation of the latest report version</h3>
+                            <div class="campaign-chart-canvas" ng-if="stats.progress.reported > 0"><canvas monarc-chart="charts.appreciations"></canvas></div>
+                            <p class="campaign-chart-empty" ng-if="stats.progress.reported === 0" translate>No data yet.</p>
+                        </div>
+                    </div>
+                    <div class="campaign-chart-cell" flex-gt-md="33" flex="100">
+                        <div class="campaign-chart">
+                            <h3 class="md-subhead" translate>Evolution since the start</h3>
+                            <div class="campaign-chart-canvas" ng-if="stats.startedCount > 0"><canvas monarc-chart="charts.timeline"></canvas></div>
+                            <p class="campaign-chart-empty" ng-if="stats.startedCount === 0" translate>No data yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </md-content>
+        </md-tab>
+
         <md-tab label="{{ 'Information' | translate }}">
             <md-content layout="column" style="padding: 24px">
-                <div layout="row" style="margin-bottom: 12px">
-                    <strong flex="25" translate>Description</strong>
-                    <span flex style="white-space: pre-wrap; overflow-wrap: anywhere">{{ campaign.description || '-' }}</span>
+                <!-- A closed campaign can no longer change -->
+                <div layout="row" layout-align="end center" ng-if="campaign.status !== 'closed'">
+                    <md-button class="md-icon-button md-primary" ng-click="editCampaign($event)"
+                               aria-label="{{ 'Edit' | translate }}">
+                        <md-tooltip md-direction="bottom">{{ 'Edit' | translate }}</md-tooltip>
+                        <md-icon>edit</md-icon>
+                    </md-button>
+                    <md-button class="md-icon-button md-primary" ng-if="campaign.status === 'draft'"
+                               ng-click="publishCampaign($event)" aria-label="{{ 'Publish' | translate }}">
+                        <md-tooltip md-direction="bottom">{{ 'Publish' | translate }}</md-tooltip>
+                        <md-icon>send</md-icon>
+                    </md-button>
+                    <md-button class="md-icon-button md-warn" ng-if="campaign.status === 'draft'"
+                               ng-click="deleteCampaign($event)" aria-label="{{ 'Delete' | translate }}">
+                        <md-tooltip md-direction="bottom">{{ 'Delete' | translate }}</md-tooltip>
+                        <md-icon>delete</md-icon>
+                    </md-button>
+                    <md-button class="md-icon-button md-primary" ng-if="campaign.status === 'published'"
+                               ng-click="closeCampaign($event)" aria-label="{{ 'Close campaign' | translate }}">
+                        <md-tooltip md-direction="bottom">{{ 'Close campaign' | translate }}</md-tooltip>
+                        <md-icon>lock</md-icon>
+                    </md-button>
                 </div>
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>Model</strong><span flex>{{ campaign.model.label }}</span>
                 </div>
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>Start</strong><span flex>{{ campaign.startDate | date:'dd/MM/yyyy' }}</span>
-                </div>
-                <div layout="row" style="margin-bottom: 12px">
-                    <strong flex="25" translate>Response deadline</strong><span flex>{{ campaign.responseDeadline | date:'dd/MM/yyyy' }}</span>
                 </div>
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>End</strong><span flex>{{ campaign.endDate | date:'dd/MM/yyyy' }}</span>
@@ -54,6 +152,10 @@
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>Created by</strong><span flex>{{ campaign.creator }}</span>
                 </div>
+                <div layout="row" style="margin-bottom: 12px">
+                    <strong flex="25" translate>Description</strong>
+                    <span flex style="white-space: pre-wrap; overflow-wrap: anywhere">{{ campaign.description || '-' }}</span>
+                </div>
             </md-content>
         </md-tab>
 
@@ -61,8 +163,9 @@
             <md-content>
                 <div layout="row" style="padding: 8px 16px 0" ng-if="campaign.status === 'published'">
                     <span flex></span>
-                    <md-button class="md-accent md-hue-3 md-raised" ng-click="inviteEntities($event)">
-                        <md-icon>person_add</md-icon> {{ 'Invite entities' | translate }}
+                    <md-button class="md-icon-button md-primary" ng-click="inviteEntities($event)" aria-label="{{ 'Invite entities' | translate }}">
+                        <md-tooltip md-direction="left">{{ 'Invite entities' | translate }}</md-tooltip>
+                        <md-icon>person_add</md-icon>
                     </md-button>
                 </div>
                 <md-table-container>
@@ -70,7 +173,7 @@
                         <thead md-head>
                         <tr md-row>
                             <th md-column><span translate>Entity</span></th>
-                            <th md-column><span translate>Participation</span></th>
+                            <th md-column><span translate>Progress</span></th>
                             <th md-column><span translate>Reports sent</span></th>
                             <th md-column><span translate>Last report</span></th>
                             <th md-column><span translate>Appreciation</span></th>
@@ -80,9 +183,20 @@
                         <tr md-row ng-repeat="entity in entities track by entity.clientId">
                             <td md-cell>{{ entity.name }}</td>
                             <td md-cell>
-                                <span ng-if="entity.status === 'participating'">{{ 'Participating' | translate }}</span>
-                                <span ng-if="entity.status === 'invited'">{{ 'Invited' | translate }}</span>
-                                <strong ng-if="entity.status === 'late'" style="color: #e65100">{{ 'Late' | translate }}</strong>
+                                <span ng-switch="entity.progress">
+                                    <span ng-switch-when="upcoming" class="campaign-progress campaign-progress-neutral">
+                                        <md-icon>schedule</md-icon>{{ 'Upcoming' | translate }}
+                                    </span>
+                                    <span ng-switch-when="inProgress" class="campaign-progress campaign-progress-pending">
+                                        <md-icon>play_circle_outline</md-icon>{{ 'Analysis in progress' | translate }}
+                                    </span>
+                                    <span ng-switch-when="reported" class="campaign-progress campaign-progress-active">
+                                        <md-icon>assignment_turned_in</md-icon>{{ 'Report sent' | translate }}
+                                    </span>
+                                    <span ng-switch-when="late" class="campaign-progress campaign-progress-late">
+                                        <md-icon>error_outline</md-icon>{{ 'Late' | translate }}
+                                    </span>
+                                </span>
                             </td>
                             <td md-cell>{{ entity.reportsCount }}</td>
                             <td md-cell>
@@ -120,81 +234,5 @@
             </md-content>
         </md-tab>
 
-        <md-tab label="{{ 'Statistics' | translate }}">
-            <md-content class="md-padding campaign-stats" ng-if="stats">
-                <!-- Chiffres clés : la barre donne la part des entités invitées -->
-                <div layout="row" layout-wrap>
-                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
-                        <div class="campaign-kpi campaign-kpi-blue">
-                            <md-icon>people</md-icon>
-                            <div class="campaign-kpi-value">{{ stats.entitiesCount }}</div>
-                            <div class="campaign-kpi-label" translate>Invited entities</div>
-                        </div>
-                    </div>
-                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
-                        <div class="campaign-kpi campaign-kpi-blue">
-                            <md-icon>play_circle_outline</md-icon>
-                            <div class="campaign-kpi-value">{{ percent(stats.started, stats.entitiesCount) }} %</div>
-                            <div class="campaign-kpi-label">{{ 'Started' | translate }} ({{ stats.started }} / {{ stats.entitiesCount }})</div>
-                            <md-progress-linear md-mode="determinate" value="{{ percent(stats.started, stats.entitiesCount) }}"></md-progress-linear>
-                        </div>
-                    </div>
-                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
-                        <div class="campaign-kpi campaign-kpi-green">
-                            <md-icon>assignment_turned_in</md-icon>
-                            <div class="campaign-kpi-value">{{ percent(stats.progress.reported, stats.entitiesCount) }} %</div>
-                            <div class="campaign-kpi-label">{{ 'With a report' | translate }} ({{ stats.progress.reported }} / {{ stats.entitiesCount }})</div>
-                            <md-progress-linear md-mode="determinate" value="{{ percent(stats.progress.reported, stats.entitiesCount) }}"></md-progress-linear>
-                        </div>
-                    </div>
-                    <div class="campaign-kpi-cell" flex-xs="50" flex-gt-xs="25">
-                        <div class="campaign-kpi" ng-class="stats.progress.late > 0 ? 'campaign-kpi-orange' : 'campaign-kpi-grey'">
-                            <md-icon>error_outline</md-icon>
-                            <div class="campaign-kpi-value">{{ stats.progress.late }}</div>
-                            <div class="campaign-kpi-label" translate>Late entities</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div layout="row" layout-wrap class="campaign-details">
-                    <span class="campaign-detail">
-                        <md-icon>description</md-icon>
-                        {{ 'Versions received' | translate }} : {{ stats.reports.versionsCount }}<span ng-if="campaign.isSignatureRequired"> · {{ 'Signed versions' | translate }} : {{ stats.reports.signedCount }}</span>
-                    </span>
-                    <span class="campaign-detail">
-                        <md-icon>schedule</md-icon>
-                        {{ 'Started after the expected date' | translate }} : {{ stats.delays.lateStarts }}
-                    </span>
-                    <span class="campaign-detail">
-                        <md-icon>event_busy</md-icon>
-                        {{ 'First report after the end' | translate }} : {{ stats.delays.lateReports }}
-                    </span>
-                </div>
-
-                <div layout="row" layout-xs="column" layout-wrap>
-                    <div class="campaign-chart-cell" flex-gt-md="33" flex-gt-xs="50" flex="100">
-                        <div class="campaign-chart">
-                            <h3 class="md-subhead" translate>Progress of the entities</h3>
-                            <div class="campaign-chart-canvas" ng-if="stats.entitiesCount > 0"><canvas monarc-chart="charts.progress"></canvas></div>
-                            <p class="campaign-chart-empty" ng-if="stats.entitiesCount === 0" translate>No data yet.</p>
-                        </div>
-                    </div>
-                    <div class="campaign-chart-cell" flex-gt-md="33" flex-gt-xs="50" flex="100">
-                        <div class="campaign-chart">
-                            <h3 class="md-subhead" translate>Appreciation of the latest report version</h3>
-                            <div class="campaign-chart-canvas" ng-if="stats.progress.reported > 0"><canvas monarc-chart="charts.appreciations"></canvas></div>
-                            <p class="campaign-chart-empty" ng-if="stats.progress.reported === 0" translate>No data yet.</p>
-                        </div>
-                    </div>
-                    <div class="campaign-chart-cell" flex-gt-md="33" flex="100">
-                        <div class="campaign-chart">
-                            <h3 class="md-subhead" translate>Evolution since the start</h3>
-                            <div class="campaign-chart-canvas" ng-if="stats.started > 0"><canvas monarc-chart="charts.timeline"></canvas></div>
-                            <p class="campaign-chart-empty" ng-if="stats.started === 0" translate>No data yet.</p>
-                        </div>
-                    </div>
-                </div>
-            </md-content>
-        </md-tab>
     </md-tabs>
 </md-card>

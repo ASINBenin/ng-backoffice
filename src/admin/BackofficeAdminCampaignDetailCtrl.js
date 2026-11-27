@@ -3,14 +3,14 @@
     angular
         .module('BackofficeApp')
         .controller('BackofficeAdminCampaignDetailCtrl', [
-            '$scope', '$stateParams', '$mdDialog', 'toastr', 'gettextCatalog', 'AdminCampaignService',
+            '$scope', '$state', '$stateParams', '$mdDialog', 'toastr', 'gettextCatalog', 'AdminCampaignService',
             'AdminSubmissionService', BackofficeAdminCampaignDetailCtrl
         ]);
 
     /**
-     * One campaign: its information, the participation of each invited entity, and the reports they sent.
+     * One campaign: its information, the progress of each invited entity, and the reports they sent.
      */
-    function BackofficeAdminCampaignDetailCtrl($scope, $stateParams, $mdDialog, toastr, gettextCatalog,
+    function BackofficeAdminCampaignDetailCtrl($scope, $state, $stateParams, $mdDialog, toastr, gettextCatalog,
                                                AdminCampaignService, AdminSubmissionService) {
         $scope.campaign = null;
         $scope.submissions = [];
@@ -19,9 +19,22 @@
         $scope.isLoading = true;
 
         /**
-         * One row per invited entity: its participation and, from its latest version, its report and appreciation.
+         * One row per invited entity: its progress and, from its latest version, its report and appreciation.
          * The submissions come most recent first.
          */
+        // The campaign opens in every entity at its start; without a report past its end, the entity is late
+        function getProgress(hasReport) {
+            var today = AdminCampaignService.toDateString(new Date());
+            if (hasReport) {
+                return 'reported';
+            }
+            if (today < $scope.campaign.startDate) {
+                return 'upcoming';
+            }
+
+            return today > $scope.campaign.endDate ? 'late' : 'inProgress';
+        }
+
         function updateEntities() {
             $scope.entities = $scope.campaign.participants.map(function (participant) {
                 var submissions = $scope.submissions.filter(function (submission) {
@@ -31,9 +44,7 @@
                 return {
                     clientId: participant.client.id,
                     name: participant.client.name,
-                    // Participation is mandatory: past the expected start date, an entity that has not started is late
-                    status: participant.status === 'participating' ? 'participating'
-                        : (AdminCampaignService.toDateString(new Date()) > $scope.campaign.responseDeadline ? 'late' : 'invited'),
+                    progress: getProgress(submissions.length > 0),
                     reportsCount: submissions.length,
                     lastSubmission: submissions.length > 0 ? submissions[0] : null
                 };
@@ -48,42 +59,48 @@
             });
         };
 
-        $scope.download = AdminSubmissionService.downloadSubmission;
         $scope.formatSize = AdminSubmissionService.formatSize;
-        $scope.appreciate = function (submission, ev) {
-            return AdminSubmissionService.showAppreciationDialog(submission, ev).then(updateEntities);
-        };
 
         /**
-         * Postpones the response deadline and the end date; after a refusal the dialog opens again with the input.
+         * Edits the campaign in the creation dialog; after a refusal the dialog opens again with the input.
          */
-        $scope.extendDates = function (ev, dates) {
-            $mdDialog.show({
-                controller: ['$scope', '$mdDialog', 'dates', ExtendDatesDialogCtrl],
-                templateUrl: 'views/dialogs/extend.campaign.dates.admin.html',
-                targetEvent: ev,
-                clickOutsideToClose: false,
-                locals: {
-                    dates: dates || {
-                        responseDeadline: AdminCampaignService.toDate($scope.campaign.responseDeadline),
-                        endDate: AdminCampaignService.toDate($scope.campaign.endDate),
-                        minResponseDeadline: AdminCampaignService.toDate($scope.campaign.responseDeadline),
-                        minEndDate: AdminCampaignService.toDate($scope.campaign.endDate)
-                    }
-                }
-            }).then(function (newDates) {
-                AdminCampaignService.extendCampaignDates($scope.campaign.id, newDates.responseDeadline, newDates.endDate,
-                    function () {
-                        $scope.campaign.responseDeadline = AdminCampaignService.toDateString(newDates.responseDeadline);
-                        $scope.campaign.endDate = AdminCampaignService.toDateString(newDates.endDate);
-                        updateEntities();
-                        loadStatistics();
-                        toastr.success(gettextCatalog.getString('The dates have been postponed and the entities informed.'));
-                    },
-                    function () {
-                        $scope.extendDates(ev, newDates);
-                    }
-                );
+        $scope.editCampaign = function (ev, form) {
+            AdminCampaignService.showCampaignDialog(ev, form || AdminCampaignService.toCampaignForm($scope.campaign))
+                .then(function (editedForm) {
+                    AdminCampaignService.updateCampaign(AdminCampaignService.toCampaignParams(editedForm),
+                        function () {
+                            toastr.success(gettextCatalog.getString('The campaign has been edited successfully.'),
+                                gettextCatalog.getString('Edition successful'));
+                            loadCampaign();
+                        },
+                        function () {
+                            $scope.editCampaign(ev, editedForm);
+                        }
+                    );
+                }, $scope.handleRejectionDialog);
+        };
+
+        $scope.publishCampaign = function (ev) {
+            AdminCampaignService.confirmPublishCampaign(ev, $scope.campaign).then(function () {
+                toastr.success(gettextCatalog.getString('The campaign has been published.'));
+                loadCampaign();
+            }, function () {
+            });
+        };
+
+        $scope.closeCampaign = function (ev) {
+            AdminCampaignService.confirmCloseCampaign(ev, $scope.campaign).then(function () {
+                toastr.success(gettextCatalog.getString('The campaign has been closed.'));
+                loadCampaign();
+            }, function () {
+            });
+        };
+
+        $scope.deleteCampaign = function (ev) {
+            AdminCampaignService.confirmDeleteCampaign(ev, $scope.campaign).then(function () {
+                toastr.success(gettextCatalog.getString('The campaign has been deleted.'));
+                $state.go('main.admin.campaigns');
+            }, function () {
             });
         };
 
@@ -137,16 +154,6 @@
             }
         };
 
-        function ExtendDatesDialogCtrl($scope, $mdDialog, dates) {
-            $scope.dates = dates;
-            $scope.cancel = function () {
-                $mdDialog.cancel();
-            };
-            $scope.save = function () {
-                $mdDialog.hide($scope.dates);
-            };
-        }
-
         var COLORS = {grey: '#9e9e9e', orange: '#fb8c00', red: '#e53935', blue: '#1e88e5', lightGreen: '#9ccc65', green: '#43a047'};
         var TEXT_COLOR = 'rgba(0, 0, 0, 0.6)';
 
@@ -176,131 +183,193 @@
             };
         }
 
-        // Count written at the end of each bar
+        $scope.chartSettings = {unit: 'count', progressType: 'doughnut', appreciationsType: 'horizontal'};
+
+        function isPercent() {
+            return $scope.chartSettings.unit === 'percent';
+        }
+
+        function toValues(counts, total) {
+            return isPercent()
+                ? counts.map(function (count) { return total > 0 ? Math.round(count * 1000 / total) / 10 : 0; })
+                : counts;
+        }
+
+        function formatValue(value) {
+            return isPercent() ? value + ' %' : value;
+        }
+
+        // Value written at the end of each bar
         var barValuesPlugin = {
             id: 'barValues',
             afterDatasetsDraw: function (chart) {
+                var isHorizontal = chart.options.indexAxis === 'y';
                 var ctx = chart.ctx;
                 var dataset = chart.data.datasets[0];
                 ctx.save();
                 ctx.fillStyle = TEXT_COLOR;
                 ctx.font = '500 12px Montserrat, sans-serif';
-                ctx.textBaseline = 'middle';
+                ctx.textAlign = isHorizontal ? 'left' : 'center';
+                ctx.textBaseline = isHorizontal ? 'middle' : 'bottom';
                 chart.getDatasetMeta(0).data.forEach(function (bar, index) {
-                    ctx.fillText(dataset.data[index], bar.x + 6, bar.y);
+                    var text = formatValue(dataset.data[index]);
+                    if (isHorizontal) {
+                        ctx.fillText(text, bar.x + 6, bar.y);
+                    } else {
+                        ctx.fillText(text, bar.x, bar.y - 4);
+                    }
                 });
                 ctx.restore();
             }
         };
 
-        function withCounts(labels, counts) {
-            return labels.map(function (label, index) {
-                return label + ' (' + counts[index] + ')';
-            });
+        /**
+         * One count per category, drawn as a ring or as bars depending on the chosen chart type.
+         */
+        function categoryChart(chartType, labels, counts, colors, total) {
+            var values = toValues(counts, total);
+            if (chartType === 'doughnut') {
+                return {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels.map(function (label, index) {
+                            return label + ' (' + formatValue(values[index]) + ')';
+                        }),
+                        datasets: [{data: values, backgroundColor: colors, borderWidth: 2}]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {position: 'bottom', labels: {boxWidth: 12, color: TEXT_COLOR}},
+                            tooltip: {callbacks: {label: function (item) { return item.label; }}}
+                        }
+                    },
+                    plugins: []
+                };
+            }
+            var isHorizontal = chartType === 'horizontal';
+            var valueAxis = {
+                beginAtZero: true,
+                max: isPercent() ? 100 : undefined,
+                ticks: {precision: 0, color: TEXT_COLOR, callback: formatValue},
+                grid: {display: false}
+            };
+            var categoryAxis = {ticks: {color: TEXT_COLOR}, grid: {display: false}};
+
+            return {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{data: values, backgroundColor: colors, borderRadius: 4, maxBarThickness: isHorizontal ? 18 : 36}]
+                },
+                options: {
+                    indexAxis: isHorizontal ? 'y' : 'x',
+                    maintainAspectRatio: false,
+                    layout: {padding: isHorizontal ? {right: 40} : {top: 20}},
+                    plugins: {
+                        legend: {display: false},
+                        tooltip: {callbacks: {label: function (item) { return formatValue(item.raw); }}}
+                    },
+                    scales: isHorizontal ? {x: valueAxis, y: categoryAxis} : {x: categoryAxis, y: valueAxis}
+                },
+                plugins: [barValuesPlugin]
+            };
         }
 
         /**
-         * Figures and charts of the Statistics tab, built from the API figures.
+         * Charts of the Statistics tab, from the API figures and the display settings.
          */
-        function loadStatistics() {
-            AdminCampaignService.getCampaignStatistics($stateParams.campaignId).then(function (stats) {
-                var progress = stats.progress;
-                var appreciations = stats.appreciations;
-                var progressCounts = [progress.toStart, progress.late, progress.inProgress, progress.reported];
-                var appreciationCounts = [appreciations.insufficient, appreciations.to_improve, appreciations.satisfactory,
-                    appreciations.very_satisfactory, appreciations.none];
-                $scope.stats = stats;
-                $scope.stats.started = progress.inProgress + progress.reported;
-                $scope.charts = {
-                    progress: {
-                        type: 'doughnut',
-                        data: {
-                            labels: withCounts([
-                                gettextCatalog.getString('To start'),
-                                gettextCatalog.getString('Late'),
-                                gettextCatalog.getString('Analysis in progress'),
-                                gettextCatalog.getString('Report sent')
-                            ], progressCounts),
-                            datasets: [{
-                                data: progressCounts,
-                                backgroundColor: [COLORS.grey, COLORS.orange, COLORS.blue, COLORS.green],
-                                borderWidth: 2
-                            }]
-                        },
-                        options: {
-                            maintainAspectRatio: false,
-                            cutout: '70%',
-                            plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, color: TEXT_COLOR}}}
-                        },
-                        plugins: [centerTextPlugin(
-                            $scope.percent(progress.reported, stats.entitiesCount) + ' %',
-                            gettextCatalog.getString('Report sent')
-                        )]
+        $scope.updateCharts = function () {
+            var stats = $scope.stats;
+            var progress = stats.progress;
+            var appreciations = stats.appreciations;
+            var appreciationCounts = [appreciations.insufficient, appreciations.to_improve, appreciations.satisfactory,
+                appreciations.very_satisfactory, appreciations.none];
+            var progressChart = categoryChart(
+                $scope.chartSettings.progressType,
+                [
+                    gettextCatalog.getString('Upcoming'),
+                    gettextCatalog.getString('Analysis in progress'),
+                    gettextCatalog.getString('Late'),
+                    gettextCatalog.getString('Report sent')
+                ],
+                [progress.upcoming, progress.inProgress, progress.late, progress.reported],
+                [COLORS.grey, COLORS.blue, COLORS.orange, COLORS.green],
+                stats.entitiesCount
+            );
+            if (progressChart.type === 'doughnut') {
+                progressChart.plugins.push(centerTextPlugin(
+                    $scope.percent(progress.reported, stats.entitiesCount) + ' %',
+                    gettextCatalog.getString('Report sent')
+                ));
+            }
+            $scope.charts = {
+                progress: progressChart,
+                appreciations: categoryChart(
+                    $scope.chartSettings.appreciationsType,
+                    [
+                        gettextCatalog.getString('Insufficient'),
+                        gettextCatalog.getString('To improve'),
+                        gettextCatalog.getString('Satisfactory'),
+                        gettextCatalog.getString('Very satisfactory'),
+                        gettextCatalog.getString('Not appreciated')
+                    ],
+                    appreciationCounts,
+                    [COLORS.red, COLORS.orange, COLORS.lightGreen, COLORS.green, COLORS.grey],
+                    appreciationCounts.reduce(function (sum, count) { return sum + count; }, 0)
+                ),
+                timeline: {
+                    type: 'line',
+                    data: {
+                        labels: stats.timeline.map(function (day) {
+                            return day.date.slice(8, 10) + '/' + day.date.slice(5, 7);
+                        }),
+                        datasets: [{
+                            label: gettextCatalog.getString('Entities started'),
+                            data: toValues(stats.timeline.map(function (day) { return day.started; }), stats.entitiesCount),
+                            borderColor: COLORS.blue,
+                            backgroundColor: 'rgba(30, 136, 229, 0.12)',
+                            fill: true,
+                            stepped: true,
+                            pointRadius: 0
+                        }, {
+                            label: gettextCatalog.getString('Entities with a report'),
+                            data: toValues(stats.timeline.map(function (day) { return day.reported; }), stats.entitiesCount),
+                            borderColor: COLORS.green,
+                            backgroundColor: 'rgba(67, 160, 71, 0.18)',
+                            fill: true,
+                            stepped: true,
+                            pointRadius: 0
+                        }]
                     },
-                    appreciations: {
-                        type: 'bar',
-                        data: {
-                            labels: [
-                                gettextCatalog.getString('Insufficient'),
-                                gettextCatalog.getString('To improve'),
-                                gettextCatalog.getString('Satisfactory'),
-                                gettextCatalog.getString('Very satisfactory'),
-                                gettextCatalog.getString('Not appreciated')
-                            ],
-                            datasets: [{
-                                data: appreciationCounts,
-                                backgroundColor: [COLORS.red, COLORS.orange, COLORS.lightGreen, COLORS.green, COLORS.grey],
-                                borderRadius: 4,
-                                barThickness: 18
-                            }]
+                    options: {
+                        maintainAspectRatio: false,
+                        interaction: {mode: 'index', intersect: false},
+                        plugins: {
+                            legend: {position: 'bottom', labels: {boxWidth: 12, color: TEXT_COLOR}},
+                            tooltip: {callbacks: {label: function (item) {
+                                return item.dataset.label + ' : ' + formatValue(item.raw);
+                            }}}
                         },
-                        options: {
-                            indexAxis: 'y',
-                            maintainAspectRatio: false,
-                            layout: {padding: {right: 24}},
-                            plugins: {legend: {display: false}},
-                            scales: {
-                                x: {beginAtZero: true, ticks: {precision: 0, color: TEXT_COLOR}, grid: {display: false}},
-                                y: {ticks: {color: TEXT_COLOR}, grid: {display: false}}
-                            }
-                        },
-                        plugins: [barValuesPlugin]
-                    },
-                    timeline: {
-                        type: 'line',
-                        data: {
-                            labels: stats.timeline.map(function (day) {
-                                return day.date.slice(8, 10) + '/' + day.date.slice(5, 7);
-                            }),
-                            datasets: [{
-                                label: gettextCatalog.getString('Entities started'),
-                                data: stats.timeline.map(function (day) { return day.started; }),
-                                borderColor: COLORS.blue,
-                                backgroundColor: 'rgba(30, 136, 229, 0.12)',
-                                fill: true,
-                                stepped: true,
-                                pointRadius: 0
-                            }, {
-                                label: gettextCatalog.getString('Entities with a report'),
-                                data: stats.timeline.map(function (day) { return day.reported; }),
-                                borderColor: COLORS.green,
-                                backgroundColor: 'rgba(67, 160, 71, 0.18)',
-                                fill: true,
-                                stepped: true,
-                                pointRadius: 0
-                            }]
-                        },
-                        options: {
-                            maintainAspectRatio: false,
-                            interaction: {mode: 'index', intersect: false},
-                            plugins: {legend: {position: 'bottom', labels: {boxWidth: 12, color: TEXT_COLOR}}},
-                            scales: {
-                                x: {ticks: {maxTicksLimit: 8, color: TEXT_COLOR}, grid: {display: false}},
-                                y: {beginAtZero: true, suggestedMax: stats.entitiesCount, ticks: {precision: 0, color: TEXT_COLOR}}
+                        scales: {
+                            x: {ticks: {maxTicksLimit: 8, color: TEXT_COLOR}, grid: {display: false}},
+                            y: {
+                                beginAtZero: true,
+                                max: isPercent() ? 100 : undefined,
+                                suggestedMax: stats.entitiesCount,
+                                ticks: {precision: 0, color: TEXT_COLOR, callback: formatValue}
                             }
                         }
                     }
-                };
+                }
+            };
+        };
+
+        function loadStatistics() {
+            AdminCampaignService.getCampaignStatistics($stateParams.campaignId).then(function (stats) {
+                $scope.stats = stats;
+                $scope.updateCharts();
             });
         }
 
