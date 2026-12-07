@@ -107,10 +107,16 @@
 
         <md-tab label="{{ 'Information' | translate }}">
             <md-content layout="column" style="padding: 24px">
-                <!-- A closed campaign can no longer change -->
-                <div layout="row" layout-align="end center" ng-if="campaign.status !== 'closed'">
-                    <md-button class="md-icon-button md-primary" ng-click="editCampaign($event)"
-                               aria-label="{{ 'Edit' | translate }}">
+                <!-- A closed campaign can no longer change, it can only be duplicated -->
+                <div layout="row" layout-align="end center">
+                    <!-- A draft is edited, not duplicated: it has no analyses to restart from -->
+                    <md-button class="md-icon-button md-primary" ng-if="campaign.status !== 'draft'"
+                               ng-click="duplicateCampaign($event)" aria-label="{{ 'Duplicate' | translate }}">
+                        <md-tooltip md-direction="bottom">{{ 'Duplicate' | translate }}</md-tooltip>
+                        <md-icon>content_copy</md-icon>
+                    </md-button>
+                    <md-button class="md-icon-button md-primary" ng-if="campaign.status !== 'closed'"
+                               ng-click="editCampaign($event)" aria-label="{{ 'Edit' | translate }}">
                         <md-tooltip md-direction="bottom">{{ 'Edit' | translate }}</md-tooltip>
                         <md-icon>edit</md-icon>
                     </md-button>
@@ -132,6 +138,10 @@
                 </div>
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>Model</strong><span flex>{{ campaign.model.label }}</span>
+                </div>
+                <div layout="row" style="margin-bottom: 12px" ng-if="campaign.previousCampaign">
+                    <strong flex="25" translate>Restarts from</strong>
+                    <a flex ui-sref="main.admin.campaign({campaignId: campaign.previousCampaign.id})">{{ campaign.previousCampaign.label }}</a>
                 </div>
                 <div layout="row" style="margin-bottom: 12px">
                     <strong flex="25" translate>Start</strong><span flex>{{ campaign.startDate | date:'dd/MM/yyyy' }}</span>
@@ -174,6 +184,8 @@
                         <tr md-row>
                             <th md-column><span translate>Entity</span></th>
                             <th md-column><span translate>Progress</span></th>
+                            <th md-column><span translate>Risks evaluated</span></th>
+                            <th md-column><span translate>Last change</span></th>
                             <th md-column><span translate>Reports sent</span></th>
                             <th md-column><span translate>Last report</span></th>
                             <th md-column><span translate>Appreciation</span></th>
@@ -181,7 +193,15 @@
                         </thead>
                         <tbody md-body>
                         <tr md-row ng-repeat="entity in entities track by entity.clientId">
-                            <td md-cell>{{ entity.name }}</td>
+                            <td md-cell class="campaign-nowrap-cell">
+                                {{ entity.name }}
+                                <!-- Opens the analysis in the MONARC of the entity, in a new tab, without another login -->
+                                <md-button class="md-icon-button md-primary" ng-if="campaign.status !== 'draft' && entity.isParticipating"
+                                           ng-click="openAnalysis(entity)" aria-label="{{ 'Open at the entity' | translate }}">
+                                    <md-tooltip md-direction="right">{{ 'Open at the entity' | translate }}</md-tooltip>
+                                    <md-icon>open_in_new</md-icon>
+                                </md-button>
+                            </td>
                             <td md-cell>
                                 <span ng-switch="entity.progress">
                                     <span ng-switch-when="upcoming" class="campaign-progress campaign-progress-neutral">
@@ -197,6 +217,25 @@
                                         <md-icon>error_outline</md-icon>{{ 'Late' | translate }}
                                     </span>
                                 </span>
+                            </td>
+                            <td md-cell>
+                                <span ng-if="!entity.analysis">-</span>
+                                <div ng-if="entity.analysis" class="campaign-entity-progress">
+                                    <md-progress-linear md-mode="determinate"
+                                                        value="{{ percent(entity.analysis.evaluatedRisksCount, entity.analysis.risksCount) }}"></md-progress-linear>
+                                    <span class="md-caption">
+                                        {{ percent(entity.analysis.evaluatedRisksCount, entity.analysis.risksCount) }} %
+                                        ({{ entity.analysis.evaluatedRisksCount }} / {{ entity.analysis.risksCount }})
+                                    </span>
+                                    <md-tooltip md-direction="top">
+                                        {{ 'Analysis created on' | translate }} {{ entity.analysis.analysisCreatedAt | date:'dd/MM/yyyy' }}
+                                        - {{ 'reported on' | translate }} {{ entity.analysis.reportedAt | date:'dd/MM/yyyy HH:mm' }}
+                                    </md-tooltip>
+                                </div>
+                            </td>
+                            <td md-cell>
+                                <span ng-if="!entity.analysis.lastActivityAt">-</span>
+                                <span ng-if="entity.analysis.lastActivityAt">{{ entity.analysis.lastActivityAt | date:'dd/MM/yyyy HH:mm' }}</span>
                             </td>
                             <td md-cell>{{ entity.reportsCount }}</td>
                             <td md-cell>

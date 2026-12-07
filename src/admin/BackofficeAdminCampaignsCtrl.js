@@ -12,6 +12,11 @@
 
         $scope.campaigns = TableHelperService.build('-createdAt', 20, 1, '');
         $scope.campaigns.query.status = 'all';
+        $scope.selectedClientIds = [];
+
+        AdminCampaignService.getSelectableClients({limit: 100}).then(function (data) {
+            $scope.clients = data.clients;
+        });
 
         $scope.updateCampaigns = function () {
             $scope.campaigns.promise = AdminCampaignService.getCampaigns($scope.campaigns.query);
@@ -24,13 +29,30 @@
         };
         $scope.pendingAppreciations = AdminCampaignService.pendingAppreciations;
 
+        $scope.entityNames = function (campaign) {
+            return campaign.participants.map(function (participant) {
+                return participant.client.name;
+            }).join(', ');
+        };
+
         $scope.removeCampaignsFilter = function () {
             TableHelperService.removeFilter($scope.campaigns);
             $scope.campaigns.query.status = 'all';
+            $scope.campaigns.query.clientIds = '';
+            $scope.selectedClientIds = [];
         };
 
         $scope.$watch('campaigns.query.status', function (newValue, oldValue) {
             if (newValue !== oldValue) {
+                $scope.campaigns.query.page = 1;
+                $scope.updateCampaigns();
+            }
+        });
+
+        // Campagnes où au moins une des entités cochées est invitée
+        $scope.$watchCollection('selectedClientIds', function (newValue, oldValue) {
+            if (newValue !== oldValue) {
+                $scope.campaigns.query.clientIds = newValue.join(',');
                 $scope.campaigns.query.page = 1;
                 $scope.updateCampaigns();
             }

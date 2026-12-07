@@ -6634,3 +6634,30 @@ msgstr "Avancement"
 
 msgid "The campaign opens in the entities at its start; an entity without a report at its end is late."
 msgstr "La campagne s'ouvre dans les entités à son début ; une entité sans rapport à sa fin est en retard."
+
+msgid "Open at the entity"
+msgstr "Ouvrir chez l'entité"
+
+msgid "{{label}} (copy)"
+msgstr "{{label}} (copie)"
+
+msgid "Restart from the analyses of the campaign"
+msgstr "Repartir des analyses de la campagne"
+
+msgid "Each entity starts from its analysis of this campaign, with its evaluations, comments and recommendations, which stays unchanged. The method steps are to be validated again, the values already entered are kept. An entity without one starts from the model. The model can be a completed copy with the same scales: its new assets are added."
+msgstr "Chaque entité repart de son analyse de cette campagne, avec ses évaluations, ses commentaires et ses recommandations ; cette analyse reste intacte. Les étapes de la méthode sont à valider de nouveau, les valeurs déjà saisies sont gardées. Une entité qui n'en a pas part du modèle. Le modèle peut être une copie complétée aux mêmes échelles : ses nouveaux actifs sont ajoutés."
+
+msgid "Restarts from"
+msgstr "Repart de"
+
+msgid "Risks evaluated"
+msgstr "Risques évalués"
+
+msgid "Last change"
+msgstr "Dernière modification"
+
+msgid "Analysis created on"
+msgstr "Analyse créée le"
+
+msgid "reported on"
+msgstr "relevé le"

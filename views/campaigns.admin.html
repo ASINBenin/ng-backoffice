@@ -26,6 +26,13 @@
                 </md-select>
             </md-input-container>
 
+            <md-input-container>
+                <label translate>Entities</label>
+                <md-select ng-model="selectedClientIds" multiple aria-label="{{ 'Entities' | translate }}">
+                    <md-option ng-repeat="client in clients" ng-value="client.id">{{ client.name }}</md-option>
+                </md-select>
+            </md-input-container>
+
             <md-button class="md-icon-button md-primary" ng-click="removeCampaignsFilter()">
                 <md-icon>settings_backup_restore</md-icon>
             </md-button>
@@ -95,7 +102,7 @@
                     <td md-cell class="campaign-nowrap-cell" ng-include="'views/campaign.status.admin.html'"></td>
                     <td md-cell class="campaign-nowrap-cell">{{ campaign.startDate | date:'dd/MM/yyyy' }}</td>
                     <td md-cell class="campaign-nowrap-cell">{{ campaign.endDate | date:'dd/MM/yyyy' }}</td>
-                    <td md-cell>{{ campaign.participants.length }}</td>
+                    <td md-cell class="campaign-model-cell" title="{{ entityNames(campaign) }}">{{ entityNames(campaign) }}</td>
                     <td md-cell>
                         <md-button class="md-icon-button md-primary" aria-label="{{ 'Details' | translate }}">
                             <md-tooltip>{{ 'Details' | translate }}</md-tooltip>

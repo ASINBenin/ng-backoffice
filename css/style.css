@@ -461,6 +461,13 @@ table.md-table tbody.md-body > tr.md-row.appreciation-comment-row > td.md-cell {
   color: #166534;
   border: 1px solid #bbf7d0;
 }
+/* Share of the risks evaluated in the analysis of an entity */
+.campaign-entity-progress {
+  min-width: 120px;
+}
+.campaign-entity-progress md-progress-linear {
+  margin-bottom: 2px;
+}
 
 /* Red badge of the menu: something waits for the user */
 .menu-badge {

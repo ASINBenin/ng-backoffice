@@ -3,15 +3,15 @@
     angular
         .module('BackofficeApp')
         .controller('BackofficeAdminCampaignDetailCtrl', [
-            '$scope', '$state', '$stateParams', '$mdDialog', 'toastr', 'gettextCatalog', 'AdminCampaignService',
-            'AdminSubmissionService', BackofficeAdminCampaignDetailCtrl
+            '$scope', '$state', '$stateParams', '$window', '$mdDialog', 'toastr', 'gettextCatalog',
+            'AdminCampaignService', 'AdminSubmissionService', BackofficeAdminCampaignDetailCtrl
         ]);
 
     /**
      * One campaign: its information, the progress of each invited entity, and the reports they sent.
      */
-    function BackofficeAdminCampaignDetailCtrl($scope, $state, $stateParams, $mdDialog, toastr, gettextCatalog,
-                                               AdminCampaignService, AdminSubmissionService) {
+    function BackofficeAdminCampaignDetailCtrl($scope, $state, $stateParams, $window, $mdDialog, toastr,
+                                               gettextCatalog, AdminCampaignService, AdminSubmissionService) {
         $scope.campaign = null;
         $scope.submissions = [];
         $scope.entities = [];
@@ -45,6 +45,10 @@
                     clientId: participant.client.id,
                     name: participant.client.name,
                     progress: getProgress(submissions.length > 0),
+                    // Its analysis exists: a campaign admin can open it in the MONARC of the entity
+                    isParticipating: participant.status === 'participating',
+                    // Reported by the MONARC of the entity: counts and dates only
+                    analysis: participant.progress,
                     reportsCount: submissions.length,
                     lastSubmission: submissions.length > 0 ? submissions[0] : null
                 };
@@ -78,6 +82,25 @@
                         }
                     );
                 }, $scope.handleRejectionDialog);
+        };
+
+        /**
+         * Creates a draft from this campaign, for example the campaign of the next year; it opens once created.
+         */
+        $scope.duplicateCampaign = function (ev, form) {
+            form = form || AdminCampaignService.toDuplicateForm($scope.campaign);
+            AdminCampaignService.showCampaignDialog(ev, form).then(function (createdForm) {
+                AdminCampaignService.createCampaign(AdminCampaignService.toCampaignParams(createdForm),
+                    function (created) {
+                        toastr.success(gettextCatalog.getString('The campaign has been created successfully.'),
+                            gettextCatalog.getString('Creation successful'));
+                        $state.go('main.admin.campaign', {campaignId: created.id});
+                    },
+                    function () {
+                        $scope.duplicateCampaign(ev, createdForm);
+                    }
+                );
+            }, $scope.handleRejectionDialog);
         };
 
         $scope.publishCampaign = function (ev) {
@@ -152,6 +175,17 @@
                     $mdDialog.hide($scope.clients);
                 };
             }
+        };
+
+        // The tab is opened on the click, before the call: a tab opened afterwards would be blocked
+        $scope.openAnalysis = function (entity) {
+            var tab = $window.open('', '_blank');
+            AdminCampaignService.getOpeningUrl($scope.campaign.id, entity.clientId).then(function (url) {
+                tab.opener = null;
+                tab.location.href = url;
+            }, function () {
+                tab.close();
+            });
         };
 
         var COLORS = {grey: '#9e9e9e', orange: '#fb8c00', red: '#e53935', blue: '#1e88e5', lightGreen: '#9ccc65', green: '#43a047'};

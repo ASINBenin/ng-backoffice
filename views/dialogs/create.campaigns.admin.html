@@ -67,6 +67,11 @@
                                  ng-disabled="!canRequireSignature">
                         {{ 'Electronic signature of the report required' | translate }}
                     </md-checkbox>
+                    <md-checkbox ng-if="campaign.previousCampaign" ng-model="campaign.restartFromPrevious"
+                                 class="md-primary campaign-option-checkbox" ng-disabled="isPublished">
+                        {{ 'Restart from the analyses of the campaign' | translate }} « {{ campaign.previousCampaign.label }} »
+                    </md-checkbox>
+                    <p class="md-caption" ng-if="campaign.previousCampaign && campaign.restartFromPrevious" translate>Each entity starts from its analysis of this campaign, with its evaluations, comments and recommendations, which stays unchanged. The method steps are to be validated again, the values already entered are kept. An entity without one starts from the model. The model can be a completed copy with the same scales: its new assets are added.</p>
                 </div>
 
                 <md-subheader ng-if="!isPublished">{{ 'Invited entities' | translate }}</md-subheader>

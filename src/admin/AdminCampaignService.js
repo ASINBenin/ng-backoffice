@@ -108,6 +108,14 @@
                 success, error);
         };
 
+        // Signed link that opens the analysis of the entity in its MONARC, to follow at once
+        var getOpeningUrl = function (campaignId, clientId) {
+            return self.CampaignStatusResource.save({campaignId: campaignId, action: 'open'}, {clientId: clientId})
+                .$promise.then(function (data) {
+                    return data.url;
+                });
+        };
+
         var getSelectableClients = function (params) {
             return self.CampaignClientResource.query(params).$promise;
         };
@@ -202,10 +210,27 @@
                 startDate: toDate(data.startDate),
                 endDate: toDate(data.endDate),
                 isSignatureRequired: data.isSignatureRequired,
+                previousCampaign: data.previousCampaign,
+                restartFromPrevious: data.previousCampaign !== null,
                 clients: data.participants.map(function (participant) {
                     return participant.client;
                 })
             };
+        }
+
+        // Copy of a campaign as a new draft: new dates to choose
+        function toDuplicateForm(data) {
+            var form = toCampaignForm(data);
+            delete form.id;
+            delete form.status;
+            form.label = gettextCatalog.getString('{{label}} (copy)', {label: data.label});
+            form.startDate = null;
+            form.endDate = null;
+            // The entities restart from their analysis of this campaign, unless unticked
+            form.previousCampaign = {id: data.id, label: data.label};
+            form.restartFromPrevious = true;
+
+            return form;
         }
 
         // Form of the dialog -> parameters of the API
@@ -215,6 +240,7 @@
                 label: form.label,
                 description: form.description,
                 modelId: form.model.id,
+                previousCampaignId: form.restartFromPrevious && form.previousCampaign ? form.previousCampaign.id : null,
                 startDate: toDateString(form.startDate),
                 endDate: toDateString(form.endDate),
                 isSignatureRequired: form.isSignatureRequired,
@@ -248,9 +274,11 @@
             pendingAppreciations: pendingAppreciations,
             getCampaignStatistics: getCampaignStatistics,
             getSelectableClients: getSelectableClients,
+            getOpeningUrl: getOpeningUrl,
             getSelectableModels: getSelectableModels,
             showCampaignDialog: showCampaignDialog,
             toCampaignForm: toCampaignForm,
+            toDuplicateForm: toDuplicateForm,
             toCampaignParams: toCampaignParams,
             toDate: toDate,
             toDateString: toDateString
